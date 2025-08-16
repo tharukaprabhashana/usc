@@ -30,6 +30,7 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useAuth } from '../hooks/useAuth';
 import { useNotification } from '../hooks/useNotification';
 import { studentsAPI, classesAPI } from '../services/api';
+import PageHeader from '../components/PageHeader';
 
 const Students = () => {
   const { isAdmin } = useAuth();
@@ -603,9 +604,7 @@ const columns = [
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        Students Management
-      </Typography>
+      <PageHeader title="Students" breadcrumbs={["Home", "Students"]} />
 
       {/* Filters and Actions */}
       <Paper sx={{ p: 3, mb: 3 }}>

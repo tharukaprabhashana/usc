@@ -60,6 +60,7 @@ import {
   subjectsAPI, 
   studentsAPI
 } from '../services/api';
+import PageHeader from '../components/PageHeader';
 
 // Register ChartJS components
 ChartJS.register(
@@ -242,123 +243,171 @@ const Reports = () => {
 
   const renderOverviewTab = () => (
     <Grid container spacing={3}>
-      {/* Summary Cards */}
-      <Grid item xs={12} md={3}>
-        <Card>
-          <CardContent>
-            <Box display="flex" alignItems="center">
-              <Avatar sx={{ bgcolor: 'primary.main', mr: 2 }}>
-                <School />
-              </Avatar>
-              <Box>
-                <Typography variant="h4">{overviewAnalytics?.totals?.classes || classes.length}</Typography>
-                <Typography variant="body2" color="textSecondary">
-                  Total Classes
-                </Typography>
-              </Box>
-            </Box>
-          </CardContent>
-        </Card>
-      </Grid>
-      
-      <Grid item xs={12} md={3}>
-        <Card>
-          <CardContent>
-            <Box display="flex" alignItems="center">
-              <Avatar sx={{ bgcolor: 'success.main', mr: 2 }}>
-                <Person />
-              </Avatar>
-              <Box>
-                <Typography variant="h4">{overviewAnalytics?.totals?.students || students.length}</Typography>
-                <Typography variant="body2" color="textSecondary">
-                  Total Students
-                </Typography>
-              </Box>
-            </Box>
-          </CardContent>
-        </Card>
-      </Grid>
-      
-      <Grid item xs={12} md={3}>
-        <Card>
-          <CardContent>
-            <Box display="flex" alignItems="center">
-              <Avatar sx={{ bgcolor: 'info.main', mr: 2 }}>
-                <Assessment />
-              </Avatar>
-              <Box>
-                <Typography variant="h4">{overviewAnalytics?.totals?.subjects || subjects.length}</Typography>
-                <Typography variant="body2" color="textSecondary">
-                  Total Subjects
-                </Typography>
-              </Box>
-            </Box>
-          </CardContent>
-        </Card>
-      </Grid>
-
-      <Grid item xs={12} md={3}>
-        <Card>
-          <CardContent>
-            <Box display="flex" alignItems="center">
-              <Avatar sx={{ bgcolor: 'warning.main', mr: 2 }}>
-                <TrendingUp />
-              </Avatar>
-              <Box>
-                <Typography variant="h4">
-                  {overviewAnalytics?.performance?.averagePercentage?.toFixed(1) || 
-                   classAnalytics?.termPerformance?.[0]?.averagePercentage?.toFixed(1) || 'N/A'}%
-                </Typography>
-                <Typography variant="body2" color="textSecondary">
-                  Overall Average
-                </Typography>
-              </Box>
-            </Box>
-          </CardContent>
-        </Card>
-      </Grid>
-
-      {/* Quick Actions */}
       <Grid item xs={12}>
-        <Paper sx={{ p: 3 }}>
-          <Typography variant="h6" gutterBottom>
-            Quick Actions
-          </Typography>
-          <Box display="flex" gap={2} flexWrap="wrap">
-            <Button
-              variant="contained"
-              startIcon={<Download />}
-              onClick={() => handleGenerateReport('class', 'pdf')}
-              disabled={!selectedClass || loading}
-            >
-              Class Report (PDF)
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<FileDownload />}
-              onClick={() => handleGenerateReport('class', 'excel')}
-              disabled={!selectedClass || loading}
-            >
-              Class Report (Excel)
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<Download />}
-              onClick={() => handleGenerateReport('student', 'pdf')}
-              disabled={!selectedStudent || loading}
-            >
-              Student Report (PDF)
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<FileDownload />}
-              onClick={() => handleGenerateReport('student', 'excel')}
-              disabled={!selectedStudent || loading}
-            >
-              Student Report (Excel)
-            </Button>
-          </Box>
+        <PageHeader title="Reports" breadcrumbs={["Home", "Reports"]} />
+      </Grid>
+      {/* Compact Left Filter Panel */}
+      <Grid item xs={12} md={3}>
+        <Paper sx={{ p: 2, position: { md: 'sticky' }, top: { md: 88 } }}>
+          <Typography variant="h6" sx={{ mb: 2 }}>Filters</Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={12}>
+              <TextField fullWidth select label="Class" value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)}>
+                <MenuItem value="">Select Class</MenuItem>
+                {classes.map((c) => (
+                  <MenuItem key={c._id} value={c._id}>{c.className}</MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12}>
+              <TextField fullWidth select label="Student" value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)} disabled={!selectedClass}>
+                <MenuItem value="">Select Student</MenuItem>
+                {students.map((s) => (
+                  <MenuItem key={s._id} value={s._id}>{s.fullName}</MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12}>
+              <TextField fullWidth select label="Term" value={selectedTerm} onChange={(e) => setSelectedTerm(e.target.value)}>
+                {terms.map((t) => (
+                  <MenuItem key={t} value={t}>{t}</MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12}>
+              <TextField fullWidth select label="Exam Type" value={examType} onChange={(e) => setExamType(e.target.value)}>
+                {examTypes.map((t) => (
+                  <MenuItem key={t} value={t}>{t}</MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid item xs={12}>
+              <TextField fullWidth type="number" label="Academic Year" value={academicYear} onChange={(e) => setAcademicYear(parseInt(e.target.value))} />
+            </Grid>
+          </Grid>
         </Paper>
+      </Grid>
+      <Grid item xs={12} md={9}>
+        <Grid container spacing={3}>
+          {/* Summary Cards */}
+          <Grid item xs={12} md={3}>
+            <Card>
+              <CardContent>
+                <Box display="flex" alignItems="center">
+                  <Avatar sx={{ bgcolor: 'primary.main', mr: 2 }}>
+                    <School />
+                  </Avatar>
+                  <Box>
+                    <Typography variant="h4">{overviewAnalytics?.totals?.classes || classes.length}</Typography>
+                    <Typography variant="body2" color="textSecondary">
+                      Total Classes
+                    </Typography>
+                  </Box>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+          
+          <Grid item xs={12} md={3}>
+            <Card>
+              <CardContent>
+                <Box display="flex" alignItems="center">
+                  <Avatar sx={{ bgcolor: 'success.main', mr: 2 }}>
+                    <Person />
+                  </Avatar>
+                  <Box>
+                    <Typography variant="h4">{overviewAnalytics?.totals?.students || students.length}</Typography>
+                    <Typography variant="body2" color="textSecondary">
+                      Total Students
+                    </Typography>
+                  </Box>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+          
+          <Grid item xs={12} md={3}>
+            <Card>
+              <CardContent>
+                <Box display="flex" alignItems="center">
+                  <Avatar sx={{ bgcolor: 'info.main', mr: 2 }}>
+                    <Assessment />
+                  </Avatar>
+                  <Box>
+                    <Typography variant="h4">{overviewAnalytics?.totals?.subjects || subjects.length}</Typography>
+                    <Typography variant="body2" color="textSecondary">
+                      Total Subjects
+                    </Typography>
+                  </Box>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs={12} md={3}>
+            <Card>
+              <CardContent>
+                <Box display="flex" alignItems="center">
+                  <Avatar sx={{ bgcolor: 'warning.main', mr: 2 }}>
+                    <TrendingUp />
+                  </Avatar>
+                  <Box>
+                    <Typography variant="h4">
+                      {overviewAnalytics?.performance?.averagePercentage?.toFixed(1) || 
+                       classAnalytics?.termPerformance?.[0]?.averagePercentage?.toFixed(1) || 'N/A'}%
+                    </Typography>
+                    <Typography variant="body2" color="textSecondary">
+                      Overall Average
+                    </Typography>
+                  </Box>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* Quick Actions */}
+          <Grid item xs={12}>
+            <Paper sx={{ p: 3 }}>
+              <Typography variant="h6" gutterBottom>
+                Quick Actions
+              </Typography>
+              <Box display="flex" gap={2} flexWrap="wrap">
+                <Button
+                  variant="contained"
+                  startIcon={<Download />}
+                  onClick={() => handleGenerateReport('class', 'pdf')}
+                  disabled={!selectedClass || loading}
+                >
+                  Class Report (PDF)
+                </Button>
+                <Button
+                  variant="contained"
+                  startIcon={<FileDownload />}
+                  onClick={() => handleGenerateReport('class', 'excel')}
+                  disabled={!selectedClass || loading}
+                >
+                  Class Report (Excel)
+                </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={<Download />}
+                  onClick={() => handleGenerateReport('student', 'pdf')}
+                  disabled={!selectedStudent || loading}
+                >
+                  Student Report (PDF)
+                </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={<FileDownload />}
+                  onClick={() => handleGenerateReport('student', 'excel')}
+                  disabled={!selectedStudent || loading}
+                >
+                  Student Report (Excel)
+                </Button>
+              </Box>
+            </Paper>
+          </Grid>
+        </Grid>
       </Grid>
     </Grid>
   );

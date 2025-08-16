@@ -35,6 +35,7 @@ import {
   Assignment,
 } from '@mui/icons-material';
 import { DataGrid } from '@mui/x-data-grid';
+import PageHeader from '../components/PageHeader';
 import { useAuth } from '../hooks/useAuth';
 import { useNotification } from '../hooks/useNotification';
 import { classesAPI, teachersAPI, subjectsAPI } from '../services/api';
@@ -341,9 +342,7 @@ const Classes = () => {
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        Classes Management
-      </Typography>
+      <PageHeader title="Classes" breadcrumbs={["Home", "Classes"]} />
 
       {/* Stats Cards */}
       <Grid container spacing={3} sx={{ mb: 3 }}>

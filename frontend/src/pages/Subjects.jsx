@@ -33,6 +33,7 @@ import { DataGrid } from '@mui/x-data-grid';
 import { useAuth } from '../hooks/useAuth';
 import { useNotification } from '../hooks/useNotification';
 import { subjectsAPI } from '../services/api';
+import PageHeader from '../components/PageHeader';
 
 const Subjects = () => {
   const { isAdmin } = useAuth();
@@ -322,9 +323,7 @@ const Subjects = () => {
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        Subjects Management
-      </Typography>
+      <PageHeader title="Subjects" breadcrumbs={["Home", "Subjects"]} />
 
       {/* Stats Cards */}
       <Grid container spacing={3} sx={{ mb: 3 }}>

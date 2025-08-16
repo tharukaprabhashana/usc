@@ -1,32 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Box,
-  Typography,
-  Button,
-  Paper,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  TextField,
-  MenuItem,
-  Grid,
-  Chip,
-  IconButton,
-  Tooltip,
-  InputAdornment,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Card,
-  CardContent,
-  Alert,
-  Tabs,
-  Tab,
-} from '@mui/material';
+import { Box, Typography, Button, Paper, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, Grid, Chip, IconButton, Tooltip, InputAdornment, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Card, CardContent, Alert, Tabs, Tab } from '@mui/material';
+import { DataGrid } from '@mui/x-data-grid';
 import {
   Add,
   Edit,
@@ -324,8 +298,8 @@ const MarksEntry = () => {
 
   const MarksEntryTab = () => (
     <Box>
-      {/* Selection Controls */}
-      <Paper sx={{ p: 3, mb: 3 }}>
+      {/* Selection Controls (Sticky) */}
+      <Paper sx={{ p: 3, mb: 3, position: 'sticky', top: 0, zIndex: 10 }}>
         <Grid container spacing={2} alignItems="center">
           <Grid item xs={12} md={3}>
             <TextField
@@ -406,19 +380,21 @@ const MarksEntry = () => {
 
       {/* Marks Entry Table */}
       {selectedClass && selectedSubject && Array.isArray(marksData) && marksData.length > 0 && (
-        <Paper sx={{ mb: 3 }}>
+        <Paper sx={{ mb: 10 }}>
           <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h6">
               Enter Marks: {(Array.isArray(classes) ? classes : []).find(c => c._id === selectedClass)?.className} - {getClassSubjects().find(s => s._id === selectedSubject)?.subjectName}
             </Typography>
-            <Button
-              variant="contained"
-              startIcon={<Save />}
-              onClick={handleSaveMarks}
-              disabled={loading}
-            >
-              Save Marks
-            </Button>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button
+                variant="contained"
+                startIcon={<Save />}
+                onClick={handleSaveMarks}
+                disabled={loading}
+              >
+                Save Marks
+              </Button>
+            </Box>
           </Box>
           
           <TableContainer>
@@ -486,7 +462,7 @@ const MarksEntry = () => {
               </TableBody>
             </Table>
           </TableContainer>
-        </Paper>
+  </Paper>
       )}
 
       {selectedClass && selectedSubject && Array.isArray(marksData) && marksData.length === 0 && !loading && (
@@ -499,6 +475,14 @@ const MarksEntry = () => {
         <Alert severity="warning">
           Please select both class and subject to enter marks.
         </Alert>
+      )}
+      {/* Bottom Sticky Action Bar */}
+      {selectedClass && selectedSubject && (
+        <Paper elevation={6} sx={{ position: 'fixed', bottom: 16, left: { xs: 16, md: 296 }, right: 16, p: 1.5, display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+          <Button variant="contained" startIcon={<Save />} onClick={handleSaveMarks} disabled={loading}>
+            Save Marks
+          </Button>
+        </Paper>
       )}
     </Box>
   );
@@ -591,60 +575,56 @@ const MarksEntry = () => {
           </Grid>
         </Paper>
 
-        {/* Marks Display */}
+        {/* Marks Display with DataGrid */}
         {viewLoading ? (
           <Paper sx={{ p: 3 }}>
             <Typography>Loading marks...</Typography>
           </Paper>
         ) : Array.isArray(viewMarks) && viewMarks.length > 0 ? (
-          <Paper>
-            <TableContainer>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Student</TableCell>
-                    <TableCell>Enrollment No.</TableCell>
-                    <TableCell>Subject</TableCell>
-                    <TableCell>Marks</TableCell>
-                    <TableCell>Max Marks</TableCell>
-                    <TableCell>Percentage</TableCell>
-                    <TableCell>Grade</TableCell>
-                    <TableCell>Term</TableCell>
-                    <TableCell>Exam Type</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {viewMarks.filter(Boolean).map((mark) => 
-                    (mark.subjectMarks || [])
-                      .filter((subjectMark) => {
-                        if (!selectedViewSubject) return true;
-                        const sub = subjectMark.subject;
-                        const subId = typeof sub === 'string' ? sub : sub?._id;
-                        return subId === selectedViewSubject;
-                      })
-                      .map((subjectMark, index) => (
-                      <TableRow key={`${mark._id}-${index}`}>
-                        <TableCell>{mark.student?.fullName || 'N/A'}</TableCell>
-                        <TableCell>{mark.student?.enrollmentNumber || 'N/A'}</TableCell>
-                        <TableCell>{subjectMark.subject?.subjectName || 'N/A'}</TableCell>
-                        <TableCell>{subjectMark.marksObtained}</TableCell>
-                        <TableCell>{subjectMark.maxMarks}</TableCell>
-                        <TableCell>{subjectMark.percentage?.toFixed(1)}%</TableCell>
-                        <TableCell>
-                          <Chip 
-                            label={subjectMark.grade} 
-                            color={subjectMark.grade !== 'F' ? 'success' : 'error'}
-                            size="small"
-                          />
-                        </TableCell>
-                        <TableCell>{mark.term}</TableCell>
-                        <TableCell>{mark.examType}</TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
+          <Paper sx={{ p: 2 }}>
+            <div style={{ width: '100%' }}>
+              <DataGrid
+                autoHeight
+                rows={(viewMarks || []).flatMap((mark) =>
+                  (mark.subjectMarks || [])
+                    .filter((subjectMark) => {
+                      if (!selectedViewSubject) return true;
+                      const sub = subjectMark.subject;
+                      const subId = typeof sub === 'string' ? sub : sub?._id;
+                      return subId === selectedViewSubject;
+                    })
+                    .map((subjectMark, index) => ({
+                      id: `${mark._id}-${index}`,
+                      student: mark.student?.fullName || 'N/A',
+                      enrollment: mark.student?.enrollmentNumber || 'N/A',
+                      subject: subjectMark.subject?.subjectName || 'N/A',
+                      marks: subjectMark.marksObtained,
+                      maxMarks: subjectMark.maxMarks,
+                      percentage: subjectMark.percentage,
+                      grade: subjectMark.grade,
+                      term: mark.term,
+                      examType: mark.examType
+                    }))
+                )}
+                columns={[
+                  { field: 'student', headerName: 'Student', flex: 1, minWidth: 180 },
+                  { field: 'enrollment', headerName: 'Enrollment No.', width: 160 },
+                  { field: 'subject', headerName: 'Subject', flex: 1, minWidth: 160 },
+                  { field: 'marks', headerName: 'Marks', width: 100, type: 'number' },
+                  { field: 'maxMarks', headerName: 'Max', width: 100, type: 'number' },
+                  { field: 'percentage', headerName: 'Percent %', width: 120, valueFormatter: ({ value }) => (value != null ? value.toFixed(1) : '-') },
+                  { field: 'grade', headerName: 'Grade', width: 100 },
+                  { field: 'term', headerName: 'Term', width: 120 },
+                  { field: 'examType', headerName: 'Exam Type', width: 130 }
+                ]}
+                disableRowSelectionOnClick
+                initialState={{
+                  pagination: { paginationModel: { pageSize: 10 } },
+                  sorting: { sortModel: [{ field: 'student', sort: 'asc' }] }
+                }}
+                pageSizeOptions={[10, 25, 50]}
+              />
+            </div>
           </Paper>
         ) : (
           <Alert severity="info">

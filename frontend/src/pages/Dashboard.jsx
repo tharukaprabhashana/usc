@@ -1,15 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Box,
-  Grid,
-  Paper,
-  Typography,
-  Card,
-  CardContent,
-  CardActionArea,
-  Skeleton,
-  useTheme,
-} from '@mui/material';
+import { Box, Grid, Paper, Typography, Card, CardContent, CardActionArea, Skeleton, useTheme } from '@mui/material';
 import {
   People,
   School,
@@ -23,6 +13,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useNotification } from '../hooks/useNotification';
+import PageHeader from '../components/PageHeader';
 import {
   studentsAPI,
   teachersAPI,
@@ -224,12 +215,15 @@ const Dashboard = () => {
 
   return (
     <Box>
-      {/* Welcome Section */}
-      <Paper sx={{ p: 3, mb: 3, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-        <Typography variant="h4" sx={{ color: 'white', mb: 1 }}>
-          {getGreeting()}, {user?.name || 'User'}!
+      <PageHeader
+        title={`Dashboard`}
+        breadcrumbs={[`Home`, `Dashboard`]}
+      />
+      <Paper sx={{ p: 3, mb: 3 }}>
+        <Typography variant="h3" sx={{ mb: 0.5 }}>
+          {getGreeting()}, {user?.name || 'User'}
         </Typography>
-        <Typography variant="body1" sx={{ color: 'rgba(255, 255, 255, 0.8)' }}>
+        <Typography variant="body2" color="text.secondary">
           Welcome back to your {user?.role === 'admin' ? 'admin' : user?.role === 'teacher' ? 'teacher' : 'user'} dashboard
         </Typography>
       </Paper>
