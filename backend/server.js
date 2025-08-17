@@ -8,27 +8,50 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// CORS configuration (MUST be the first middleware so headers are present on all responses)
+const defaultAllowedOrigins = ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:5174'];
+const envAllowedOrigins = (process.env.CORS_ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+const allowedOrigins = (process.env.NODE_ENV === 'production'
+  ? (envAllowedOrigins.length ? envAllowedOrigins : ['https://yourdomain.com'])
+  : [...new Set([...defaultAllowedOrigins, ...envAllowedOrigins])]
+);
+
+const corsOptions = {
+  origin: function(origin, callback) {
+    // Allow server-to-server or curl (no origin)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS not allowed for origin: ${origin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+};
+
+app.use(cors(corsOptions));
+// Handle preflight requests for all routes
+app.options('*', cors(corsOptions));
+
 // Security middleware
 app.use(helmet());
 
-// Rate limiting
+// Rate limiting (skip preflight/OPTIONS)
+const isProd = process.env.NODE_ENV === 'production';
 const limiter = rateLimit({
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 minutes
-  max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100, // limit each IP to 100 requests per windowMs
+  max: isProd ? (parseInt(process.env.RATE_LIMIT_MAX_REQUESTS) || 100) : 10000,
   message: 'Too many requests from this IP, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => !isProd || req.method === 'OPTIONS',
 });
 
 app.use(limiter);
-
-// CORS configuration
-app.use(cors({
-  origin: process.env.NODE_ENV === 'production' 
-    ? ['https://yourdomain.com'] 
-    : ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:5174'],
-  credentials: true
-}));
 
 // Body parsing middleware
 app.use(express.json({ limit: '10mb' }));

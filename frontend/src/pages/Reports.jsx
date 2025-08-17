@@ -244,50 +244,6 @@ const Reports = () => {
   const renderOverviewTab = () => (
     <Grid container spacing={3}>
       <Grid item xs={12}>
-        <PageHeader title="Reports" breadcrumbs={["Home", "Reports"]} />
-      </Grid>
-      {/* Compact Left Filter Panel */}
-      <Grid item xs={12} md={3}>
-        <Paper sx={{ p: 2, position: { md: 'sticky' }, top: { md: 88 } }}>
-          <Typography variant="h6" sx={{ mb: 2 }}>Filters</Typography>
-          <Grid container spacing={2}>
-            <Grid item xs={12}>
-              <TextField fullWidth select label="Class" value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)}>
-                <MenuItem value="">Select Class</MenuItem>
-                {classes.map((c) => (
-                  <MenuItem key={c._id} value={c._id}>{c.className}</MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth select label="Student" value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)} disabled={!selectedClass}>
-                <MenuItem value="">Select Student</MenuItem>
-                {students.map((s) => (
-                  <MenuItem key={s._id} value={s._id}>{s.fullName}</MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth select label="Term" value={selectedTerm} onChange={(e) => setSelectedTerm(e.target.value)}>
-                {terms.map((t) => (
-                  <MenuItem key={t} value={t}>{t}</MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth select label="Exam Type" value={examType} onChange={(e) => setExamType(e.target.value)}>
-                {examTypes.map((t) => (
-                  <MenuItem key={t} value={t}>{t}</MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth type="number" label="Academic Year" value={academicYear} onChange={(e) => setAcademicYear(parseInt(e.target.value))} />
-            </Grid>
-          </Grid>
-        </Paper>
-      </Grid>
-      <Grid item xs={12} md={9}>
         <Grid container spacing={3}>
           {/* Summary Cards */}
           <Grid item xs={12} md={3}>
@@ -408,7 +364,7 @@ const Reports = () => {
             </Paper>
           </Grid>
         </Grid>
-      </Grid>
+  </Grid>
     </Grid>
   );
 
@@ -695,11 +651,9 @@ const Reports = () => {
 
   return (
     <Box>
-      <Typography variant="h4" gutterBottom fontWeight="bold">
-        Reports & Analytics
-      </Typography>
+      <PageHeader title="Reports" breadcrumbs={["Home", "Reports"]} />
 
-      {/* Filters */}
+      {/* Global Filters */}
       <Paper sx={{ p: 3, mb: 3 }}>
         <Grid container spacing={2} alignItems="center">
           <Grid item xs={12} md={3}>
@@ -791,7 +745,6 @@ const Reports = () => {
         </Grid>
       </Paper>
 
-      {/* Tabs */}
       <Paper sx={{ mb: 3 }}>
         <Tabs 
           value={tabValue} 

@@ -3,8 +3,9 @@
 import axios from 'axios';
 
 // Create an Axios instance
+// Prefer environment variable or relative '/api' to leverage Vite proxy in development (avoids CORS)
 const api = axios.create({
-    baseURL: 'http://localhost:5000/api'  // Point directly to backend server
+  baseURL: (import.meta?.env?.VITE_API_URL) || '/api'
 });
 
 // Use an interceptor to add the auth token to every request
