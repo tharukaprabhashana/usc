@@ -55,9 +55,35 @@ const DbChat = () => {
           '0%': { opacity: 1 },
           '50%': { opacity: 0.5 },
           '100%': { opacity: 1 }
+        },
+        /* Styled, light scrollbar for the chat scroll container */
+        '.chat-scroll-container': {
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#888 #f1f1f1'
+        },
+        '.chat-scroll-container::-webkit-scrollbar': {
+          width: '6px'
+        },
+        '.chat-scroll-container::-webkit-scrollbar-track': {
+          background: '#f1f1f1',
+          borderRadius: '3px'
+        },
+        '.chat-scroll-container::-webkit-scrollbar-thumb': {
+          background: '#b3b3b3',
+          borderRadius: '3px'
+        },
+        '.chat-scroll-container::-webkit-scrollbar-thumb:hover': {
+          background: '#9a9a9a'
         }
       }} />
-      <Box sx={{ width: '100%', textAlign: 'initial', display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)' }}>
+      <Box sx={{ 
+        width: '100%', 
+        textAlign: 'initial', 
+        display: 'flex', 
+        flexDirection: 'column', 
+        height: 'calc(100vh - 120px)',
+        px: { xs: 2, md: 4 }
+      }}>
         <PageHeader title="Database Chat" breadcrumbs={["Home", "DB Chat"]} />
 
         {/* Chat container (messages + input) */}
@@ -67,23 +93,47 @@ const DbChat = () => {
           flexDirection: 'column', 
           overflow: 'hidden', 
           width: '100%',
+          maxWidth: 'calc(100vw - 320px)',
+          minWidth: { xs: '85%', md: 'calc(100vw - 1000px)' },
+          margin: '0 auto',
           minHeight: 0,
-          borderRadius: 2,
-          boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
+          borderRadius: 3,
+          boxShadow: '0 6px 20px rgba(0,0,0,0.08)',
+          bgcolor: '#ffffff'
         }}>
           {/* Messages area */}
-          <Box ref={scrollRef} sx={{ 
-            p: { xs: 2, md: 4 }, 
+          <Box ref={scrollRef} className="chat-scroll-container" sx={{ 
+            p: { xs: 3, md: 5 }, 
             flex: 1, 
-            overflowY: 'scroll',
-            background: 'linear-gradient(to bottom, #fafafa, #f5f5f5)',
+            overflowY: 'auto',
+            background: 'linear-gradient(to bottom, #f9f9fb, #f5f7fa)',
             minHeight: 0,
             display: 'flex',
-            flexDirection: 'column'
+            flexDirection: 'column',
+            scrollbarWidth: 'thin',
+            scrollbarColor: '#888 #f1f1f1',
+            '&::-webkit-scrollbar': { width: '6px' },
+            '&::-webkit-scrollbar-track': { background: '#f1f1f1', borderRadius: '3px' },
+            '&::-webkit-scrollbar-thumb': { background: '#888', borderRadius: '3px' },
+            '&::-webkit-scrollbar-thumb:hover': { background: '#555' }
           }}>
-            <Stack spacing={3} sx={{ minHeight: '100%', justifyContent: messages.length === 0 ? 'center' : 'flex-start' }}>
+            <Stack spacing={3} sx={{ 
+              minHeight: '100%', 
+              justifyContent: messages.length === 0 ? 'center' : 'flex-start',
+              alignItems: messages.length === 0 ? 'center' : 'flex-start'
+            }}>
               {messages.length === 0 && (
-                <Box sx={{ textAlign: 'center', py: 8 }}>
+                <Box sx={{ 
+                  textAlign: 'center', 
+                  py: 8, 
+                  px: 4,
+                  mx: 'auto', 
+                  maxWidth: 600,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
                   <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
                     Welcome to Database Chat
                   </Typography>
@@ -93,28 +143,20 @@ const DbChat = () => {
                 </Box>
               )}
           {messages.map((m, idx) => (
-            <Box key={idx} sx={{ 
-              display: 'flex', 
-              justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start',
-              mb: 1
-            }}>
+            <Box key={idx} sx={{ display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start', mb: 2 }}>
               <Box sx={{
-                maxWidth: { xs: '85%', md: '75%' },
+                maxWidth: { xs: '80%', md: '70%' },
                 p: 2,
-                borderRadius: m.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                bgcolor: m.role === 'user' ? 'primary.main' : '#ffffff',
-                color: m.role === 'user' ? 'primary.contrastText' : 'text.primary',
-                boxShadow: m.role === 'user' 
-                  ? '0 2px 8px rgba(25, 118, 210, 0.3)' 
-                  : '0 2px 8px rgba(0,0,0,0.1)',
+                borderRadius: m.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                bgcolor: m.role === 'user' ? '#007bff' : '#f8f9fa',
+                color: m.role === 'user' ? 'white' : 'text.primary',
+                boxShadow: m.role === 'user' ? '0 2px 8px rgba(0,123,255,0.2)' : '0 2px 8px rgba(0,0,0,0.05)',
                 border: m.role === 'assistant' ? '1px solid #e0e0e0' : 'none',
                 position: 'relative'
               }}>
-                <Typography sx={{ 
-                  whiteSpace: 'pre-wrap',
-                  fontSize: '0.95rem',
-                  lineHeight: 1.5
-                }}>{m.content}</Typography>
+                <Typography sx={{ whiteSpace: 'pre-wrap', fontSize: '0.95rem', lineHeight: 1.5 }}>
+                  {m.content}
+                </Typography>
                 {m.role === 'assistant' && (Array.isArray(m.columns) || m.generatedQuery) && (
                   <Box sx={{ mt: 2 }}>
                     <Button 
@@ -139,7 +181,7 @@ const DbChat = () => {
                       {m.open ? 'Hide Details' : 'View Table & Query'}
                     </Button>
                     <Collapse in={!!m.open}>
-                      <Box sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: 'grey.50', border: '1px solid #e0e0e0' }}>
+                          <Box sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: '#f8f9fa', border: '1px solid #e0e0e0' }}>
                         {Array.isArray(m.columns) && Array.isArray(m.rows) && (
                           <Box sx={{ mb: 2 }}>
                             <Typography variant="subtitle2" sx={{ mb: 1, color: 'text.secondary', fontWeight: 600 }}>
@@ -151,11 +193,11 @@ const DbChat = () => {
                               density="compact"
                               getRowId={(row) => row._id || row.id}
                               rows={(m.rows || []).map((r, i) => ({ id: r._id || i, ...r }))}
-                              columns={(m.columns || []).map((c) => ({
+                                  columns={(m.columns || []).map((c) => ({
                                 field: c,
                                 headerName: c,
                                 flex: 1,
-                                minWidth: 140,
+                                    minWidth: 120,
                                 renderCell: (params) => {
                                   const v = params.row[c];
                                   if (v === null || v === undefined) return '';
@@ -163,7 +205,7 @@ const DbChat = () => {
                                 }
                               }))}
                               sx={{ 
-                                '& .MuiDataGrid-columnHeaders': { backgroundColor: 'grey.200' },
+                                '& .MuiDataGrid-columnHeaders': { backgroundColor: '#e9ecef' },
                                 '& .MuiDataGrid-root': { border: 'none' },
                                 borderRadius: 1
                               }}
@@ -175,13 +217,7 @@ const DbChat = () => {
                             <Typography variant="subtitle2" sx={{ mb: 1, color: 'text.secondary', fontWeight: 600 }}>
                               Generated Query
                             </Typography>
-                            <Box sx={{ 
-                              p: 2, 
-                              borderRadius: 1, 
-                              bgcolor: '#f8f9fa', 
-                              border: '1px solid #e9ecef',
-                              overflow: 'auto'
-                            }}>
+                            <Box sx={{ p: 2, borderRadius: 1, bgcolor: '#f1f3f5', border: '1px solid #d1d5da', overflow: 'auto' }}>
                               <pre style={{ 
                                 whiteSpace: 'pre-wrap', 
                                 margin: 0, 
@@ -202,25 +238,19 @@ const DbChat = () => {
           ))}
 
           {phase !== 'idle' && (
-            <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 2 }}>
               <Box sx={{ 
                 p: 2, 
                 px: 3, 
-                borderRadius: '18px 18px 18px 4px', 
-                bgcolor: '#ffffff', 
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                borderRadius: '16px 16px 16px 4px', 
+                bgcolor: '#f8f9fa', 
+                boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
                 border: '1px solid #e0e0e0'
               }}>
-                <Stack direction="row" spacing={2} alignItems="center">
-                  <Box sx={{ 
-                    width: 8, 
-                    height: 8, 
-                    borderRadius: '50%', 
-                    bgcolor: 'primary.main',
-                    animation: 'pulse 1.5s ease-in-out infinite'
-                  }} />
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: '#007bff', animation: 'pulse 1.5s ease-in-out infinite' }} />
                   <Typography variant="body2" sx={{ fontSize: '0.95rem', fontStyle: 'italic' }}>
-                    {phase === 'thinking' ? 'Thinking…' : 'Retrieving data…'}
+                    {phase === 'thinking' ? 'Thinking...' : 'Retrieving data...'}
                   </Typography>
                 </Stack>
               </Box>
@@ -229,12 +259,15 @@ const DbChat = () => {
           </Stack>
         </Box>
 
-        {/* Input area */}
-        <Box sx={{ 
-          p: { xs: 2, md: 3 }, 
-          borderTop: '1px solid', 
+        {/* Input Area */}
+        <Box sx={{
+          p: { xs: 2, md: 4 },
+          borderTop: '1px solid',
           borderColor: 'divider',
-          bgcolor: '#ffffff'
+          bgcolor: '#ffffff',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 1
         }}>
           <TextField
             fullWidth
@@ -250,35 +283,33 @@ const DbChat = () => {
                 onSend();
               }
             }}
-            sx={{ 
-              '& .MuiOutlinedInput-root': { 
+            sx={{
+              '& .MuiOutlinedInput-root': {
                 borderRadius: 3,
                 bgcolor: '#f8f9fa',
-                '&:hover': {
-                  bgcolor: '#ffffff'
-                },
-                '&.Mui-focused': {
-                  bgcolor: '#ffffff'
-                }
+                border: '1px solid #d0d0d0',
+                '&:hover': { bgcolor: '#ffffff', borderColor: '#b0b0b0' },
+                '&.Mui-focused': { bgcolor: '#ffffff', borderColor: '#007bff' },
+                minWidth: '100%'
               }
             }}
             InputProps={{
               endAdornment: (
-                <IconButton 
-                  onClick={onSend} 
-                  disabled={phase !== 'idle'} 
-                  edge="end" 
+                <IconButton
+                  onClick={onSend}
+                  disabled={phase !== 'idle'}
+                  edge="end"
                   color="primary"
                   sx={{
-                    bgcolor: phase !== 'idle' ? 'grey.300' : 'primary.main',
+                    bgcolor: phase !== 'idle' ? '#d0d0d0' : '#007bff',
                     color: 'white',
-                    '&:hover': {
-                      bgcolor: phase !== 'idle' ? 'grey.300' : 'primary.dark'
-                    },
-                    '&.Mui-disabled': {
-                      bgcolor: 'grey.300',
-                      color: 'grey.500'
-                    }
+                    '&:hover': { bgcolor: phase !== 'idle' ? '#d0d0d0' : '#0056b3' },
+                    '&.Mui-disabled': { bgcolor: '#d0d0d0', color: '#888' },
+                    width: 40,
+                    height: 40,
+                    borderRadius: '50%',
+                    ml: 1,
+                    transition: 'all 0.2s ease'
                   }}
                 >
                   <SendIcon />
@@ -286,7 +317,11 @@ const DbChat = () => {
               )
             }}
           />
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, fontSize: '0.8rem' }}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ fontSize: '0.8rem', pl: 1, textAlign: 'left', mb: 1 }}
+          >
             Enter to send • Shift+Enter for newline
           </Typography>
         </Box>
