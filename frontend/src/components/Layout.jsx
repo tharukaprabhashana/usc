@@ -75,7 +75,8 @@ const Layout = ({ children }) => {
         { text: 'Students', icon: <People />, path: '/students', roles: ['admin'] },
         { text: 'Teachers', icon: <School />, path: '/teachers', roles: ['admin'] },
         { text: 'Classes', icon: <Class />, path: '/classes', roles: ['admin'] },
-        { text: 'Subjects', icon: <Subject />, path: '/subjects', roles: ['admin'] },
+  { text: 'Subjects', icon: <Subject />, path: '/subjects', roles: ['admin'] },
+  { text: 'DB Chat', icon: <Assessment />, path: '/db-chat', roles: ['admin'] },
       );
     }
 

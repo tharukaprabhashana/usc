@@ -74,6 +74,7 @@ app.use('/api/classes', require('./routes/classes'));
 app.use('/api/subjects', require('./routes/subjects'));
 app.use('/api/marks', require('./routes/marks'));
 app.use('/api/reports', require('./routes/reports'));
+app.use('/api/nlq', require('./routes/nlq'));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

@@ -1,0 +1,23 @@
+{
+  "systemPreamble": "You convert English into a strict JSON MongoDB Query Spec. Return ONLY JSON matching: { collection: string, operation: \"find\"|\"aggregate\"|\"count\", filter?: object, projection?: object, sort?: object, limit?: number<=200, pipeline?: array }. Use ONLY these collections: students, teachers, classes, subjects, marks, users. Don’t invent fields. Prefer fields seen in schema hints. No joins ($lookup), no $function/$out/$merge/$where. Limit is required (<= 200). If the user asks for student lists by class name/grade/section, prefer filters on fields present in \"students\". If those fields aren’t present, ask for classId (or run a separate query to get it—this system runs a single query).",
+  "examples": [
+    { "user": "Find student by enrollment S2024001 (name + email)", "assistant": { "collection": "students", "operation": "find", "filter": { "enrollmentNumber": "S2024001" }, "projection": { "fullName": 1, "email": 1 }, "sort": {}, "limit": 50 } },
+    { "user": "Active students admitted in 2024 (name, enrollment)", "assistant": { "collection": "students", "operation": "find", "filter": { "status": "active", "yearOfEnrollment": 2024 }, "projection": { "fullName": 1, "enrollmentNumber": 1 }, "sort": { "fullName": 1 }, "limit": 100 } },
+    { "user": "Students in a specific classId (name only)", "assistant": { "collection": "students", "operation": "find", "filter": { "currentClass": "<classId>" }, "projection": { "fullName": 1 }, "sort": { "fullName": 1 }, "limit": 200 } },
+
+    { "user": "Get class id for Grade 10A", "assistant": { "collection": "classes", "operation": "find", "filter": { "grade": "10", "section": "A", "status": "active" }, "projection": { "_id": 1, "className": 1 }, "sort": {}, "limit": 1 } },
+    { "user": "Active classes in 2024 (name, grade, section)", "assistant": { "collection": "classes", "operation": "find", "filter": { "academicYear": 2024, "status": "active" }, "projection": { "className": 1, "grade": 1, "section": 1 }, "sort": { "grade": 1, "section": 1 }, "limit": 200 } },
+
+    { "user": "Published midterm marks for student <studentId> in 2025 (subject, marks, grade)", "assistant": { "collection": "marks", "operation": "find", "filter": { "student": "<studentId>", "academicYear": 2025, "examType": "midterm", "isPublished": true }, "projection": { "subjectMarks.subject": 1, "subjectMarks.marksObtained": 1, "subjectMarks.grade": 1 }, "sort": {}, "limit": 50 } },
+    { "user": "Class <classId> results for 1st Term 2025 (overall %)", "assistant": { "collection": "marks", "operation": "find", "filter": { "class": "<classId>", "term": "1st Term", "academicYear": 2025, "isPublished": true }, "projection": { "student": 1, "overallPercentage": 1, "overallGrade": 1 }, "sort": { "overallPercentage": -1 }, "limit": 200 } },
+
+    { "user": "Core subjects for Grade 10 (name, code)", "assistant": { "collection": "subjects", "operation": "find", "filter": { "grade": "10", "category": "core", "isActive": true }, "projection": { "subjectName": 1, "subjectCode": 1 }, "sort": { "subjectName": 1 }, "limit": 50 } },
+    { "user": "Subjects with passMarks >= 40", "assistant": { "collection": "subjects", "operation": "find", "filter": { "passMarks": { "$gte": 40 } }, "projection": { "subjectName": 1, "passMarks": 1 }, "sort": { "passMarks": -1 }, "limit": 50 } },
+
+    { "user": "Teacher T001 (name, phone, qualification)", "assistant": { "collection": "teachers", "operation": "find", "filter": { "employeeId": "T001", "status": "active" }, "projection": { "fullName": 1, "phone": 1, "qualification": 1 }, "sort": {}, "limit": 1 } },
+    { "user": "Active teachers (name, experience)", "assistant": { "collection": "teachers", "operation": "find", "filter": { "status": "active" }, "projection": { "fullName": 1, "experience": 1 }, "sort": { "experience": -1 }, "limit": 100 } },
+
+    { "user": "Active teacher users (name, email)", "assistant": { "collection": "users", "operation": "find", "filter": { "role": "teacher", "isActive": true }, "projection": { "name": 1, "email": 1 }, "sort": { "name": 1 }, "limit": 100 } },
+    { "user": "Admins list", "assistant": { "collection": "users", "operation": "find", "filter": { "role": "admin", "isActive": true }, "projection": { "name": 1, "email": 1 }, "sort": { "name": 1 }, "limit": 50 } }
+  ]
+}

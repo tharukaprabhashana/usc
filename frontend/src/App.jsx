@@ -13,6 +13,7 @@ import Classes from './pages/Classes';
 import Subjects from './pages/Subjects';
 import MarksEntry from './pages/MarksEntry';
 import Reports from './pages/Reports';
+import DbChat from './pages/DbChat';
 import './App.css';
 import theme from './theme';
 
@@ -58,6 +59,13 @@ function App() {
                 <ProtectedRoute requiredRole="admin">
                   <Layout>
                     <Subjects />
+                  </Layout>
+                </ProtectedRoute>
+              } />
+              <Route path="/db-chat" element={
+                <ProtectedRoute requiredRole="admin">
+                  <Layout>
+                    <DbChat />
                   </Layout>
                 </ProtectedRoute>
               } />
