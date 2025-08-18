@@ -55,7 +55,7 @@ const QuerySpec = z.object({
 router.post('/chat', verifyToken, async (req, res) => {
   const start = Date.now();
   try {
-  const { text, model = 'gpt-4o-mini', includeTrace = true, includeDebug = true } = req.body || {};
+  const { text, model = 'gpt-4o-mini', includeTrace = true, includeDebug = true, includeAnswer = true, history = [] } = req.body || {};
     if (!text || typeof text !== 'string' || text.length > 1000) {
       return res.status(400).json({ message: 'Invalid input' });
     }
@@ -117,6 +117,15 @@ router.post('/chat', verifyToken, async (req, res) => {
       if (eg?.user && eg?.assistant) {
         messages.push({ role: 'user', content: eg.user });
         messages.push({ role: 'assistant', content: JSON.stringify(eg.assistant) });
+      }
+    }
+    // Append short conversation history (last 4 turns) if provided
+    if (Array.isArray(history) && history.length) {
+      const recent = history.slice(-8); // role-content pairs
+      for (const m of recent) {
+        if (!m || typeof m.content !== 'string') continue;
+        const role = m.role === 'assistant' ? 'assistant' : 'user';
+        messages.push({ role, content: m.content.slice(0, 1500) });
       }
     }
     messages.push({ role: 'user', content: text });
@@ -193,11 +202,49 @@ router.post('/chat', verifyToken, async (req, res) => {
       debug.executedSpec = executedSpec;
     }
 
+    // Optionally generate a concise natural-language answer using the query result
+    let answerText;
+    if (includeAnswer) {
+      try {
+        const sampleCount = Math.min(20, Array.isArray(rows) ? rows.length : 0);
+        const sampleRows = (rows || []).slice(0, sampleCount);
+        const answerSystem = [
+          'You are a helpful data summarizer for database query results.',
+          'Given the user\'s question and a small JSON sample of rows, answer in one short, clear sentence.',
+          'Only use the provided rows. If they are empty, say: "No matching records were found."',
+          'If the user asks to list names, output them comma-separated in the sentence.',
+          'Do not invent fields or values. Keep it factual and concise.'
+        ].join('\n');
+
+        const answerMessages = [
+          { role: 'system', content: answerSystem },
+          // Carry over a minimal amount of context for conversational follow-ups
+          ...(
+            Array.isArray(history)
+              ? history.slice(-4).map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: String(h.content).slice(0, 1200) }))
+              : []
+          ),
+          { role: 'user', content: `Question: ${text}` },
+          { role: 'user', content: `Columns: ${JSON.stringify(fields).slice(0, 1200)}` },
+          { role: 'user', content: `Rows sample (${sampleRows.length}): ${JSON.stringify(sampleRows).slice(0, 4000)}` }
+        ];
+        if (includeDebug) {
+          debug.answerPrompt = answerMessages.map(m => ({ role: m.role, content: String(m.content).slice(0, 800) }));
+        }
+        step('answer_request');
+        const answer = await llm.invoke(answerMessages);
+        answerText = (answer?.content || '').toString();
+        step('answer_done');
+      } catch (e) {
+        logger.warn({ err: e }, 'answer generation failed');
+      }
+    }
+
     const duration = Date.now() - start;
     logger.info({ userId: req.userId, text, spec: executedSpec, duration, rowCount: rows.length }, 'nlq success');
   step('done', { duration });
 
-  res.json({ rows, columns: fields, generatedQuery: executedSpec, trace: includeTrace ? trace : undefined, debug: includeDebug ? debug : undefined });
+  res.json({ rows, columns: fields, generatedQuery: executedSpec, answerText, trace: includeTrace ? trace : undefined, debug: includeDebug ? debug : undefined });
   } catch (err) {
     const duration = Date.now() - start;
     logger.error({ err }, 'nlq failed');

@@ -9,6 +9,7 @@ const DbChat = () => {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [history, setHistory] = useState([]); // {role: 'user'|'assistant', content: string}
   const [tab, setTab] = useState(0);
   const [progressIdx, setProgressIdx] = useState(0);
   const steps = useMemo(() => [
@@ -58,8 +59,12 @@ const DbChat = () => {
     setLoading(true);
     setResult(null);
     try {
-      const res = await nlqApi.chat(text, { includeTrace: true });
+      const nextHistory = [...history, { role: 'user', content: text }];
+      const res = await nlqApi.chat(text, { includeTrace: true, includeAnswer: true, history: nextHistory });
       setResult(res);
+      // Append assistant natural-language answer (fallback to a brief summary)
+      const assistantMsg = res?.answerText || `Returned ${Array.isArray(res?.rows) ? res.rows.length : 0} rows.`;
+      setHistory([...nextHistory, { role: 'assistant', content: assistantMsg }]);
     } catch (e) {
       setResult({ error: e?.response?.data?.message || e.message });
     } finally {
@@ -109,6 +114,12 @@ const DbChat = () => {
             <Typography color="error">{result.error}</Typography>
           ) : (
             <>
+              {result.answerText && (
+                <Box sx={{ p: 1.5, mb: 1.5, borderRadius: 1, bgcolor: 'grey.50', border: '1px solid', borderColor: 'grey.200' }}>
+                  <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Answer</Typography>
+                  <Typography>{result.answerText}</Typography>
+                </Box>
+              )}
               <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}>
                 <Tab label="Table" />
                 <Tab label="Query Spec" />
