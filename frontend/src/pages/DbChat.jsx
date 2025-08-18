@@ -1,229 +1,298 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Box, Paper, Typography, TextField, Button, CircularProgress, Tabs, Tab, Stepper, Step, StepLabel, Chip, Accordion, AccordionSummary, AccordionDetails, Grid } from '@mui/material';
+import React, { useEffect, useRef, useState } from 'react';
+import { Box, Paper, Typography, TextField, Button, Grid, Chip, Stack, Collapse, IconButton, GlobalStyles } from '@mui/material';
 import { DataGrid } from '@mui/x-data-grid';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import SendIcon from '@mui/icons-material/Send';
 import PageHeader from '../components/PageHeader';
 import nlqApi from '../services/nlq';
 
 const DbChat = () => {
   const [text, setText] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(null);
-  const [history, setHistory] = useState([]); // {role: 'user'|'assistant', content: string}
-  const [tab, setTab] = useState(0);
-  const [progressIdx, setProgressIdx] = useState(0);
-  const steps = useMemo(() => [
-    'schema_ready',
-    'prompt_built',
-    'llm_request',
-    'llm_response',
-    'json_parsed',
-    'spec_validated',
-    'executed',
-    'done'
-  ], []);
+  const [messages, setMessages] = useState([]); // {role: 'user'|'assistant', content, rows?, columns?, generatedQuery?, open?}
+  const [phase, setPhase] = useState('idle'); // 'idle' | 'thinking' | 'retrieving'
+  const scrollRef = useRef(null);
 
-  // Memoized rows/columns for DataGrid (must be declared at top-level for hooks rule)
-  const rowsMemo = useMemo(() => {
-    const rows = Array.isArray(result?.rows) ? result.rows : [];
-    return rows.map((r, i) => ({ id: r._id || i, ...r }));
-  }, [result]);
-
-  const columnsMemo = useMemo(() => {
-    const cols = Array.isArray(result?.columns) ? result.columns : [];
-    return cols.map((c) => ({
-      field: c,
-      headerName: c,
-      flex: 1,
-      minWidth: 150,
-      renderCell: (params) => {
-        const v = params.row[c];
-        if (v === null || v === undefined) return '';
-        return typeof v === 'object' ? JSON.stringify(v) : String(v);
-      }
-    }));
-  }, [result]);
-
+  // Auto-scroll to latest content
   useEffect(() => {
-    if (!loading) return;
-    // Simulate animated progress through known steps while waiting
-    setProgressIdx(0);
-    const interval = setInterval(() => {
-      setProgressIdx((i) => (i < steps.length - 1 ? i + 1 : i));
-    }, 500);
-    return () => clearInterval(interval);
-  }, [loading, steps]);
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+    }
+  }, [messages, phase]);
 
   const onSend = async () => {
     if (!text.trim()) return;
-    setLoading(true);
-    setResult(null);
+    const userMsg = { role: 'user', content: text };
+    const next = [...messages, userMsg];
+    setMessages(next);
+    setPhase('thinking');
+    const phaseTimer = setTimeout(() => setPhase((p) => (p === 'thinking' ? 'retrieving' : p)), 1200);
     try {
-      const nextHistory = [...history, { role: 'user', content: text }];
-      const res = await nlqApi.chat(text, { includeTrace: true, includeAnswer: true, history: nextHistory });
-      setResult(res);
-      // Append assistant natural-language answer (fallback to a brief summary)
-      const assistantMsg = res?.answerText || `Returned ${Array.isArray(res?.rows) ? res.rows.length : 0} rows.`;
-      setHistory([...nextHistory, { role: 'assistant', content: assistantMsg }]);
+      const hist = next.slice(-10).map(m => ({ role: m.role, content: m.content }));
+      const res = await nlqApi.chat(text, { includeTrace: false, includeDebug: false, includeAnswer: true, history: hist });
+      const assistantMsg = {
+        role: 'assistant',
+        content: res?.answerText || `Returned ${Array.isArray(res?.rows) ? res.rows.length : 0} rows.`,
+        rows: res?.rows || [],
+        columns: res?.columns || [],
+        generatedQuery: res?.generatedQuery,
+        open: false
+      };
+      setMessages(prev => [...prev, assistantMsg]);
     } catch (e) {
-      setResult({ error: e?.response?.data?.message || e.message });
+      const errMsg = e?.response?.data?.message || e.message || 'Failed to process query';
+      setMessages(prev => [...prev, { role: 'assistant', content: `Error: ${errMsg}` }]);
     } finally {
-      setLoading(false);
+      clearTimeout(phaseTimer);
+      setPhase('idle');
+      setText('');
     }
   };
 
   return (
-    <Box sx={{ maxWidth: 1200, mx: 'auto', textAlign: 'initial' }}>
-      <PageHeader title="Database Chat" breadcrumbs={["Home", "DB Chat"]} />
-      <Paper sx={{ p: 2, mb: 2 }}>
-        <Grid container spacing={2} alignItems="stretch">
-          <Grid item xs={12} md={9}>
-            <TextField
-              fullWidth
-              label="Ask your database"
-              placeholder="e.g., users who signed up last week, show name & email"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSend(); }}
-            />
-          </Grid>
-          <Grid item xs={12} md={3} display="flex" justifyContent={{ xs: 'flex-end', md: 'flex-start' }} alignItems="center">
-            <Button variant="contained" onClick={onSend} disabled={loading} sx={{ minWidth: 140, height: 56 }}>Send</Button>
-          </Grid>
-        </Grid>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Press Ctrl+Enter to send</Typography>
-      </Paper>
+    <>
+      <GlobalStyles styles={{
+        '@keyframes pulse': {
+          '0%': { opacity: 1 },
+          '50%': { opacity: 0.5 },
+          '100%': { opacity: 1 }
+        }
+      }} />
+      <Box sx={{ width: '100%', textAlign: 'initial', display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)' }}>
+        <PageHeader title="Database Chat" breadcrumbs={["Home", "DB Chat"]} />
 
-      {loading && (
-        <Paper sx={{ p: 2, mb: 2 }}>
-          <Typography variant="subtitle2" gutterBottom>Processing your request…</Typography>
-          <Stepper activeStep={progressIdx} alternativeLabel>
-            {steps.map((label) => (
-              <Step key={label}>
-                <StepLabel>{label.replaceAll('_', ' ')}</StepLabel>
-              </Step>
-            ))}
-          </Stepper>
-          <Box display="flex" justifyContent="center" mt={2}><CircularProgress size={24} /></Box>
-        </Paper>
-      )}
-
-      {result && (
-        <Paper sx={{ p: 2 }}>
-          {result.error ? (
-            <Typography color="error">{result.error}</Typography>
-          ) : (
-            <>
-              {result.answerText && (
-                <Box sx={{ p: 1.5, mb: 1.5, borderRadius: 1, bgcolor: 'grey.50', border: '1px solid', borderColor: 'grey.200' }}>
-                  <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Answer</Typography>
-                  <Typography>{result.answerText}</Typography>
+        {/* Chat container (messages + input) */}
+        <Paper sx={{ 
+          flex: 1, 
+          display: 'flex', 
+          flexDirection: 'column', 
+          overflow: 'hidden', 
+          width: '100%',
+          minHeight: 0,
+          borderRadius: 2,
+          boxShadow: '0 2px 12px rgba(0,0,0,0.08)'
+        }}>
+          {/* Messages area */}
+          <Box ref={scrollRef} sx={{ 
+            p: { xs: 2, md: 4 }, 
+            flex: 1, 
+            overflowY: 'scroll',
+            background: 'linear-gradient(to bottom, #fafafa, #f5f5f5)',
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column'
+          }}>
+            <Stack spacing={3} sx={{ minHeight: '100%', justifyContent: messages.length === 0 ? 'center' : 'flex-start' }}>
+              {messages.length === 0 && (
+                <Box sx={{ textAlign: 'center', py: 8 }}>
+                  <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
+                    Welcome to Database Chat
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Ask questions about your database in natural language
+                  </Typography>
                 </Box>
               )}
-              <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}>
-                <Tab label="Table" />
-                <Tab label="Query Spec" />
-                <Tab label="Process" />
-              </Tabs>
-              {tab === 0 && (
-                <Box>
-                  <DataGrid
-                    autoHeight
-                    disableRowSelectionOnClick
-                    density="compact"
-                    getRowId={(row) => row._id || row.id}
-                    rows={rowsMemo}
-                    columns={columnsMemo}
-                    sx={{ '& .MuiDataGrid-columnHeaders': { backgroundColor: 'grey.100' } }}
-                  />
-                </Box>
-              )}
-              {tab === 1 && (
-                <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(result.generatedQuery, null, 2)}</pre>
-              )}
-              {tab === 2 && (
-                <Box>
-                  <Typography variant="subtitle2" gutterBottom>Pipeline timeline</Typography>
-                  {!result.trace?.length && (
-                    <Typography color="text.secondary">No trace available.</Typography>
-                  )}
-                  {Array.isArray(result.trace) && result.trace.map((t, idx) => (
-                    <Box key={idx} display="flex" alignItems="center" gap={1} sx={{ py: 0.5 }}>
-                      <Chip size="small" label={`${t.t} ms`} />
-                      <Typography sx={{ fontFamily: 'monospace' }}>{t.name}</Typography>
-                      {t.duration != null && (
-                        <Typography variant="caption" color="text.secondary">(took {t.duration} ms)</Typography>
-                      )}
-                      {t.rowCount != null && (
-                        <Typography variant="caption" color="text.secondary">— rows: {t.rowCount}</Typography>
-                      )}
-                    </Box>
-                  ))}
-
-                  <Box mt={2}>
-                    <Typography variant="subtitle2" gutterBottom>How the agent worked</Typography>
-                    <Accordion defaultExpanded>
-                      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography>System Prompt</Typography>
-                      </AccordionSummary>
-                      <AccordionDetails>
-                        <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{result.debug?.systemPrompt || '—'}</pre>
-                      </AccordionDetails>
-                    </Accordion>
-                    <Accordion>
-                      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography>Messages (preview)</Typography>
-                      </AccordionSummary>
-                      <AccordionDetails>
-                        <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(result.debug?.messages, null, 2) || '—'}</pre>
-                      </AccordionDetails>
-                    </Accordion>
-                    <Accordion>
-                      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography>LLM Output (raw & cleaned)</Typography>
-                      </AccordionSummary>
-                      <AccordionDetails>
-                        <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(result.debug?.llmOutput, null, 2) || '—'}</pre>
-                      </AccordionDetails>
-                    </Accordion>
-                    <Accordion>
-                      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography>Parsed Spec (before validation)</Typography>
-                      </AccordionSummary>
-                      <AccordionDetails>
-                        <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(result.debug?.parsedSpecBeforeValidation, null, 2) || '—'}</pre>
-                      </AccordionDetails>
-                    </Accordion>
-                    <Accordion>
-                      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography>Spec After Validation (and changes)</Typography>
-                      </AccordionSummary>
-                      <AccordionDetails>
-                        <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(result.debug?.specAfterValidation, null, 2) || '—'}</pre>
-                        {result.debug?.validationSummary && (
-                          <>
-                            <Typography variant="caption" color="text.secondary">Summary:</Typography>
-                            <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(result.debug.validationSummary, null, 2)}</pre>
-                          </>
+          {messages.map((m, idx) => (
+            <Box key={idx} sx={{ 
+              display: 'flex', 
+              justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start',
+              mb: 1
+            }}>
+              <Box sx={{
+                maxWidth: { xs: '85%', md: '75%' },
+                p: 2,
+                borderRadius: m.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                bgcolor: m.role === 'user' ? 'primary.main' : '#ffffff',
+                color: m.role === 'user' ? 'primary.contrastText' : 'text.primary',
+                boxShadow: m.role === 'user' 
+                  ? '0 2px 8px rgba(25, 118, 210, 0.3)' 
+                  : '0 2px 8px rgba(0,0,0,0.1)',
+                border: m.role === 'assistant' ? '1px solid #e0e0e0' : 'none',
+                position: 'relative'
+              }}>
+                <Typography sx={{ 
+                  whiteSpace: 'pre-wrap',
+                  fontSize: '0.95rem',
+                  lineHeight: 1.5
+                }}>{m.content}</Typography>
+                {m.role === 'assistant' && (Array.isArray(m.columns) || m.generatedQuery) && (
+                  <Box sx={{ mt: 2 }}>
+                    <Button 
+                      size="small" 
+                      variant="outlined" 
+                      endIcon={<ExpandMoreIcon />} 
+                      onClick={() => {
+                        setMessages(prev => prev.map((pm, i) => i === idx ? { ...pm, open: !pm.open } : pm));
+                      }}
+                      sx={{
+                        borderRadius: 2,
+                        textTransform: 'none',
+                        fontSize: '0.85rem',
+                        borderColor: 'primary.light',
+                        '&:hover': {
+                          borderColor: 'primary.main',
+                          backgroundColor: 'primary.light',
+                          color: 'white'
+                        }
+                      }}
+                    >
+                      {m.open ? 'Hide Details' : 'View Table & Query'}
+                    </Button>
+                    <Collapse in={!!m.open}>
+                      <Box sx={{ mt: 2, p: 2, borderRadius: 2, bgcolor: 'grey.50', border: '1px solid #e0e0e0' }}>
+                        {Array.isArray(m.columns) && Array.isArray(m.rows) && (
+                          <Box sx={{ mb: 2 }}>
+                            <Typography variant="subtitle2" sx={{ mb: 1, color: 'text.secondary', fontWeight: 600 }}>
+                              Query Results
+                            </Typography>
+                            <DataGrid
+                              autoHeight
+                              disableRowSelectionOnClick
+                              density="compact"
+                              getRowId={(row) => row._id || row.id}
+                              rows={(m.rows || []).map((r, i) => ({ id: r._id || i, ...r }))}
+                              columns={(m.columns || []).map((c) => ({
+                                field: c,
+                                headerName: c,
+                                flex: 1,
+                                minWidth: 140,
+                                renderCell: (params) => {
+                                  const v = params.row[c];
+                                  if (v === null || v === undefined) return '';
+                                  return typeof v === 'object' ? JSON.stringify(v) : String(v);
+                                }
+                              }))}
+                              sx={{ 
+                                '& .MuiDataGrid-columnHeaders': { backgroundColor: 'grey.200' },
+                                '& .MuiDataGrid-root': { border: 'none' },
+                                borderRadius: 1
+                              }}
+                            />
+                          </Box>
                         )}
-                      </AccordionDetails>
-                    </Accordion>
-                    <Accordion>
-                      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography>Executed Spec</Typography>
-                      </AccordionSummary>
-                      <AccordionDetails>
-                        <pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{JSON.stringify(result.debug?.executedSpec || result.generatedQuery, null, 2)}</pre>
-                      </AccordionDetails>
-                    </Accordion>
+                        {m.generatedQuery && (
+                          <Box>
+                            <Typography variant="subtitle2" sx={{ mb: 1, color: 'text.secondary', fontWeight: 600 }}>
+                              Generated Query
+                            </Typography>
+                            <Box sx={{ 
+                              p: 2, 
+                              borderRadius: 1, 
+                              bgcolor: '#f8f9fa', 
+                              border: '1px solid #e9ecef',
+                              overflow: 'auto'
+                            }}>
+                              <pre style={{ 
+                                whiteSpace: 'pre-wrap', 
+                                margin: 0, 
+                                fontSize: '0.85rem',
+                                fontFamily: 'Monaco, Consolas, monospace'
+                              }}>
+                                {JSON.stringify(m.generatedQuery, null, 2)}
+                              </pre>
+                            </Box>
+                          </Box>
+                        )}
+                      </Box>
+                    </Collapse>
                   </Box>
-                </Box>
-              )}
-            </>
+                )}
+              </Box>
+            </Box>
+          ))}
+
+          {phase !== 'idle' && (
+            <Box sx={{ display: 'flex', justifyContent: 'flex-start', mb: 1 }}>
+              <Box sx={{ 
+                p: 2, 
+                px: 3, 
+                borderRadius: '18px 18px 18px 4px', 
+                bgcolor: '#ffffff', 
+                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                border: '1px solid #e0e0e0'
+              }}>
+                <Stack direction="row" spacing={2} alignItems="center">
+                  <Box sx={{ 
+                    width: 8, 
+                    height: 8, 
+                    borderRadius: '50%', 
+                    bgcolor: 'primary.main',
+                    animation: 'pulse 1.5s ease-in-out infinite'
+                  }} />
+                  <Typography variant="body2" sx={{ fontSize: '0.95rem', fontStyle: 'italic' }}>
+                    {phase === 'thinking' ? 'Thinking…' : 'Retrieving data…'}
+                  </Typography>
+                </Stack>
+              </Box>
+            </Box>
           )}
-        </Paper>
-      )}
+          </Stack>
+        </Box>
+
+        {/* Input area */}
+        <Box sx={{ 
+          p: { xs: 2, md: 3 }, 
+          borderTop: '1px solid', 
+          borderColor: 'divider',
+          bgcolor: '#ffffff'
+        }}>
+          <TextField
+            fullWidth
+            multiline
+            minRows={1}
+            maxRows={6}
+            placeholder="Ask your database... (Enter to send, Shift+Enter for newline)"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                onSend();
+              }
+            }}
+            sx={{ 
+              '& .MuiOutlinedInput-root': { 
+                borderRadius: 3,
+                bgcolor: '#f8f9fa',
+                '&:hover': {
+                  bgcolor: '#ffffff'
+                },
+                '&.Mui-focused': {
+                  bgcolor: '#ffffff'
+                }
+              }
+            }}
+            InputProps={{
+              endAdornment: (
+                <IconButton 
+                  onClick={onSend} 
+                  disabled={phase !== 'idle'} 
+                  edge="end" 
+                  color="primary"
+                  sx={{
+                    bgcolor: phase !== 'idle' ? 'grey.300' : 'primary.main',
+                    color: 'white',
+                    '&:hover': {
+                      bgcolor: phase !== 'idle' ? 'grey.300' : 'primary.dark'
+                    },
+                    '&.Mui-disabled': {
+                      bgcolor: 'grey.300',
+                      color: 'grey.500'
+                    }
+                  }}
+                >
+                  <SendIcon />
+                </IconButton>
+              )
+            }}
+          />
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, fontSize: '0.8rem' }}>
+            Enter to send • Shift+Enter for newline
+          </Typography>
+        </Box>
+      </Paper>
     </Box>
+    </>
   );
 };
 
